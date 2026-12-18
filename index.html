@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LED cabinet scroll demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a0c10;--ink:#f2f4f7;--dim:#8b94a3;--cyan:#4cc3ff;--rose:#4cc3ff;--panel:rgba(16,19,25,.78)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse 55% 60% at 62% 48%,#4a5464 0%,#2a313c 38%,#12151b 72%,#07080b 100%) fixed,var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+canvas#c{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0}
+header{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px clamp(16px,4vw,40px);background:linear-gradient(var(--bg),transparent)}
+header b{font:600 16px/1 Geist,system-ui,sans-serif;letter-spacing:.02em}
+header span{color:var(--dim);font-size:14px}
+#load{position:fixed;inset:0;z-index:4;display:grid;place-items:center;background:#07080b;transition:opacity .6s}
+#load p{margin:0 16px;color:var(--ink);font-size:18px;text-align:center;max-width:560px}
+#load.done{opacity:0;pointer-events:none}
+main{position:relative;z-index:2}
+section{min-height:130vh;display:flex;align-items:center;padding:0 clamp(16px,5vw,64px)}
+section:first-child{min-height:110vh}
+.card{max-width:420px;border:1px solid rgba(255,255,255,.08);background:var(--panel);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:14px;padding:22px 24px}
+h1,h2{font-family:Geist,system-ui,sans-serif;font-weight:600;line-height:1.08;letter-spacing:-.02em;margin:0 0 14px}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(28px,3.6vw,40px)}
+p{margin:0 0 10px;color:#cfd7e2}
+.fig{display:flex;gap:22px;flex-wrap:wrap;margin-top:14px}
+.fig div{font:500 26px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:-.02em;color:var(--cyan)}
+.fig small{display:block;font:400 13px/1.3 Geist,system-ui,sans-serif;color:var(--dim);margin-top:4px}
+.hint{color:var(--cyan);font-weight:500}
+nav{position:fixed;right:clamp(10px,2vw,28px);top:50%;transform:translateY(-50%);z-index:3;display:flex;flex-direction:column;gap:14px}
+nav a{display:flex;align-items:center;justify-content:flex-end;gap:10px;color:var(--dim);text-decoration:none;font-size:13px;min-height:24px}
+nav a i{width:10px;height:10px;border-radius:50%;border:2px solid var(--dim);flex:none}
+nav a.on{color:var(--ink)}nav a.on i{background:var(--cyan);border-color:var(--cyan)}
+nav a span{opacity:0;transition:opacity .3s}nav:hover a span,nav a.on span{opacity:1}
+#tags{position:fixed;inset:0;z-index:1;pointer-events:none}
+.tag{position:absolute;left:0;top:0;display:flex;align-items:flex-end;gap:8px;opacity:0;transition:opacity .35s;will-change:transform}
+.tag.left{flex-direction:row-reverse}.tag.left i{transform:translate(7px,7px)}
+.tag i{width:14px;height:14px;border:2px solid #fff;border-radius:50%;background:rgba(76,195,255,.45);flex:none;transform:translate(-7px,7px)}
+.tag div{background:rgba(14,17,23,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:10px 16px;margin-bottom:18px;white-space:nowrap}
+.tag b{display:block;font:600 19px/1.25 Geist,system-ui,sans-serif;color:#fff}.tag small{font:400 15px/1.4 "Geist Mono",ui-monospace,monospace;color:#a9dcff}
+@media(max-width:700px){.tag small{display:none}}
+footer{position:relative;z-index:2;padding:40px clamp(16px,5vw,64px) 60px;color:var(--dim);font-size:13px;background:linear-gradient(transparent,var(--bg) 40%)}
+@media(max-width:700px){section{align-items:flex-end;padding-bottom:8vh}.card{max-width:none;width:100%}nav a span{display:none}nav{right:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="load"><p id="lp">Loading 3D model…</p></div>
+<script>setTimeout(()=>{const p=document.getElementById("lp");if(p&&p.textContent==="Loading 3D model…")p.textContent="The 3D viewer has not started. The three.js library may be blocked in this browser.";},12000)</script>
+<canvas id="c"></canvas>
+<div id="tags"></div>
+<header><b>WPO 1M cabinet</b><span>Outdoor LED display, part by part</span></header>
+<nav id="nav"></nav>
+<main>
+<section id="parts"><div class="card">
+<h1>Every part of one LED cabinet</h1>
+<p>An outdoor LED screen is built from identical cabinets. Here is one, taken apart: eight LED modules, an aluminium frame, a power box, cables and locks.</p>
+<p class="hint">Scroll to put it together.</p>
+</div></section>
+<section id="modules"><div class="card">
+<h2>Eight LED modules</h2>
+<p>Each module is three layers: a black mask with sunshade ridges, a circuit board carrying the LEDs and their driver chips, and a die-cast shell whose latches lock onto the frame.</p>
+<div class="fig"><div>500 × 250<small>mm per module</small></div><div>128 × 64<small>pixels, 3.9 mm pitch</small></div></div>
+</div></section>
+<section id="power"><div class="card">
+<h2>Power and control</h2>
+<p>Behind the modules sits one sealed power box. Two power supplies turn mains into low-voltage DC, and a receiving card turns the video signal into instructions for every LED.</p>
+<p>One grey ribbon per column carries data down the modules in a chain; red leads carry power to each one.</p>
+</div></section>
+<section id="cabinet"><div class="card">
+<h2>One cabinet, 65,536 pixels</h2>
+<p>Assembled, the cabinet is a single sealed panel, waterproof at the front and rear, that can be serviced from either side.</p>
+<div class="fig"><div>1 × 1 m<small>screen area</small></div><div>72 mm<small>frame depth</small></div><div>22.5 kg<small>per cabinet</small></div></div>
+</div></section>
+<section id="wall"><div class="card">
+<h2>Six cabinets, one screen</h2>
+<p>Locating pins and side quick-locks line cabinets up edge to edge, so the picture runs across the joins without a break.</p>
+<div class="fig"><div>3 × 2 m<small>video wall</small></div><div>768 × 512<small>pixels</small></div></div>
+</div></section>
+</main>
+<footer>3D model based on BESD's published WPO 1M dimensions. Internal layout, pitch (P3.91) and parts are an illustrative reconstruction, not a factory drawing. Screen shows the BESD logo.</footer>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+{
+const $ = id => document.getElementById(id);
+const secs = [...document.querySelectorAll('main section')];
+const names = ['Parts','Modules','Power','Cabinet','Wall'];
+$('nav').innerHTML = secs.map((s,i)=>`<a href="#${s.id}" data-i="${i}"><span>${names[i]}</span><i></i></a>`).join('');
+const navA = [...$('nav').querySelectorAll('a')];
+
+const canvas = $('c');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true}); renderer.setClearColor(0x000000, 0); }
+catch (e) { $('lp').textContent = 'This browser could not start WebGL, which the 3D view needs. Try Chrome, Edge or Firefox with hardware acceleration on.'; throw e; }
+const DPR_MAX = Math.min(devicePixelRatio, 1.5);   // retina at 2x quadruples the pixels for little visible gain
+let dpr = DPR_MAX; renderer.setPixelRatio(dpr);
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = 1.3;
+const scene = new THREE.Scene();
+// ---- studio: plain dark backdrop with soft product lighting ----
+scene.background = null;   // the page's CSS spotlight shows through the canvas
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.45;
+const keyL = new THREE.DirectionalLight(0xffffff, 2.2); keyL.position.set(3, 4, 5); scene.add(keyL);
+const fillL = new THREE.DirectionalLight(0xbfd4ff, 0.8); fillL.position.set(-4, 1, 3); scene.add(fillL);
+const rimL = new THREE.DirectionalLight(0x9cc8ff, 1.6); rimL.position.set(-2, 3, -5); scene.add(rimL);
+scene.add(new THREE.HemisphereLight(0x8090a8, 0x101216, 0.5));
+function drive() {}
+const V = (x,y,z) => new THREE.Vector3(x,y,z);
+const camera = new THREE.PerspectiveCamera(35, 1, 0.2, 1000);
+
+// camera path: [scroll progress, position, look-at target]
+const path = [
+  [0.00, V(2.3,0.9,3.3),  V(0.1,0,0.25)],
+  [0.14, V(2.6,0.7,2.9),  V(0,0,0.2)],
+  [0.32, V(2.0,0.5,3.3),  V(0,0,0.1)],
+  [0.46, V(-2.1,0.7,-2.2),V(0,0.1,-0.1)],
+  [0.56, V(-1.6,0.5,-2.3),V(0,0.05,0)],
+  [0.68, V(1.1,0.25,2.5), V(0,0,0)],
+  [0.76, V(1.2,0.35,2.7), V(0,0.05,0)],
+  [0.95, V(3.3,0.2,7.2), V(0.6,0.5,0)],
+  [1.00, V(3.1,0.2,6.9), V(0.6,0.5,0)],
+];
+const ZOOM = 1.0;    // pull every camera position back from its target
+for (const k of path) k[1] = k[2].clone().add(k[1].clone().sub(k[2]).multiplyScalar(ZOOM));
+const ease = t => t*t*(3-2*t);
+const clamp01 = t => Math.min(1, Math.max(0, t));
+const span = (p,a,b) => clamp01((p-a)/(b-a));
+function camAt(p){
+  let i = 0; while (i < path.length-2 && p > path[i+1][0]) i++;
+  const [p0,a0,t0] = path[i], [p1,a1,t1] = path[i+1];
+  const k = ease(span(p,p0,p1));
+  camera.position.lerpVectors(a0,a1,k);
+  return new THREE.Vector3().lerpVectors(t0,t1,k);
+}
+
+let mixer, dur = 1, cab, clones = [], screens = [], tags = [];
+const grid = [[1,0],[0,0],[2,0],[0,1],[1,1],[2,1]]; // [wall column, wall row]; first = the cabinet you build
+
+// wall cabinets are only seen from the front once assembled: drop the parts hidden behind the screen
+// (driver boards, shells, cables, power box) and merge the rest into one mesh per material
+const HIDDEN = /(_PCB|_Shell|_ShellRibs|_Louvers)$|^Cables|^PowerBox/;
+function lightClone(src){
+  src.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(src.matrixWorld).invert(), out = new THREE.Group(), byMat = new Map();
+  const hidden = o => { for (let p = o; p && p !== src; p = p.parent) if (HIDDEN.test(p.name)) return true; return false; };
+  src.traverse(o => {
+    if (!o.isMesh || !o.visible || hidden(o)) return;
+    const m4 = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+    if (o.material.name === 'LED_Screen') { const f = new THREE.Mesh(o.geometry, o.material); f.name = o.name;
+      m4.decompose(f.position, f.quaternion, f.scale); out.add(f); return; }
+    const g = o.geometry.clone().applyMatrix4(m4);
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    const key = o.material.uuid + (g.index ? 'i' : 'n');
+    if (!byMat.has(key)) byMat.set(key, {mat: o.material, geos: []});
+    byMat.get(key).geos.push(g);   // indexed and non-indexed kept apart for mergeGeometries
+  });
+  for (const {mat, geos} of byMat.values()) { const g = mergeGeometries(geos, false); if (g) out.add(new THREE.Mesh(g, mat)); }
+  return out;
+}
+
+// ---- screen content: one 768 x 512 picture across the 3 x 2 wall (the real pixel count), the BESD logo.
+// Screens stay dark while the cabinet is built; the logo wipes in once the wall has joined up.
+const LOGO = new Image(); LOGO.crossOrigin = 'anonymous'; LOGO.src = 'data:image/png;base64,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';
+const wallCanvas = document.createElement('canvas'); wallCanvas.width = 768; wallCanvas.height = 512;
+const wallTex = new THREE.CanvasTexture(wallCanvas); wallTex.colorSpace = THREE.SRGBColorSpace; wallTex.flipY = false;   // glTF UV convention, like the texture it replaces
+// cyberpunk reveal: the logo glitches in as horizontal slices with RGB split, scanlines and noise blocks,
+// settles into a neon glow, then throws a short glitch burst every few seconds
+const hash = (a, b = 0) => { const x = Math.sin(a*127.1 + b*311.7)*43758.5453; return x - Math.floor(x); };
+const tint = col => { const c = document.createElement('canvas'); c.width = LOGO.width; c.height = LOGO.height; const g = c.getContext('2d');
+  g.drawImage(LOGO, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return c; };
+let L3 = null; LOGO.onload = () => { L3 = {w: tint('#ffffff'), c: tint('#00f0ff'), m: tint('#ff2bd6')}; };
+const scan = document.createElement('canvas'); scan.width = 768; scan.height = 512;
+{ const g = scan.getContext('2d'); for (let y = 0; y < 512; y += 3) { g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(0, y, 768, 1); } }
+function drawWall(r, t) {                  // r: reveal 0..1 from scroll, t: seconds
+  if (!L3) return;
+  const g = wallCanvas.getContext('2d'), W = 768, H = 512, fr = Math.floor(t*24);
+  g.globalCompositeOperation = 'source-over';
+  const bg = g.createRadialGradient(W/2, H/2, 30, W/2, H/2, W*0.72); bg.addColorStop(0, '#0a1626'); bg.addColorStop(1, '#000'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(0,240,255,0.07)'; g.lineWidth = 1;                       // faint perspective-free grid
+  for (let x = 0; x <= W; x += 32) { g.beginPath(); g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, H); g.stroke(); }
+  for (let y = 0; y <= H; y += 32) { g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(W, y + 0.5); g.stroke(); }
+  if (r > 0) {
+    const cyc = t % 4.2, burst = cyc < 0.35 ? Math.sin(cyc/0.35*Math.PI)*0.45 : 0;      // idle glitch burst
+    const amp = Math.min(1, Math.pow(1 - r, 1.3) + (r >= 1 ? burst : burst*r));
+    const lw = W*0.66, lh = lw*LOGO.height/LOGO.width, lx = (W - lw)/2, ly = (H - lh)/2, N = 22, bh = LOGO.height/N;
+    const split = 2 + amp*22;
+    g.globalCompositeOperation = 'lighter';
+    g.shadowColor = 'rgba(0,240,255,0.55)'; g.shadowBlur = 10 + 8*(1 - amp);
+    for (let i = 0; i < N; i++) {
+      if (hash(i, fr) > r*1.35) continue;                                          // slices flicker in as r grows
+      const jump = hash(i + 50, fr) < amp*0.9 ? (hash(i + 90, fr) - 0.5)*amp*160 : 0;
+      const sy = i*bh, dy = ly + i*lh/N, dh = lh/N + 0.5;
+      g.globalAlpha = 0.85; g.drawImage(L3.c, 0, sy, LOGO.width, bh, lx + jump - split, dy, lw, dh);
+      g.drawImage(L3.m, 0, sy, LOGO.width, bh, lx + jump + split, dy, lw, dh);
+      g.globalAlpha = 1 - amp*0.5; g.drawImage(L3.w, 0, sy, LOGO.width, bh, lx + jump, dy, lw, dh);
+    }
+    g.shadowBlur = 0; g.globalAlpha = 1;
+    const nb = Math.floor(amp*14);                                                  // digital noise blocks
+    for (let k = 0; k < nb; k++) { const x = hash(k, fr + 7)*W, y = hash(k + 3, fr)*H, w = 20 + hash(k + 9, fr)*140, h = 2 + hash(k + 5, fr)*10;
+      g.fillStyle = hash(k + 1, fr) < 0.5 ? 'rgba(0,240,255,0.55)' : 'rgba(255,43,214,0.5)'; g.fillRect(x, y, w, h); }
+    g.globalCompositeOperation = 'source-over';
+    const sb = ((t*0.35) % 1.3 - 0.15)*H;                                           // slow rolling scan band
+    const gr = g.createLinearGradient(0, sb - 40, 0, sb + 40); gr.addColorStop(0, 'rgba(0,240,255,0)'); gr.addColorStop(0.5, 'rgba(0,240,255,0.08)'); gr.addColorStop(1, 'rgba(0,240,255,0)');
+    g.fillStyle = gr; g.fillRect(0, sb - 40, W, 80);
+  }
+  g.drawImage(scan, 0, 0);                                                          // scanlines
+  for (const {tex} of screens) tex.needsUpdate = true;
+}
+function screenMats(root, col, row){
+  root.traverse(o => {
+    if (o.isMesh && o.material.name === 'LED_Screen') {
+      const tex = wallTex.clone(); tex.channel = o.material.emissiveMap ? o.material.emissiveMap.channel : 0; tex.needsUpdate = true;
+      tex.repeat.set(1/3, 1/2); tex.offset.set(col/3, (1-row)/2);
+      // matte black LED face: low specular so an idle screen reads black, not grey
+      const m = new THREE.MeshPhysicalMaterial({name: 'LED_Screen', color: 0x030304, roughness: 0.6, metalness: 0, specularIntensity: 0.3,
+        envMapIntensity: 0.15, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4});   // face always wins the depth test over the mask behind it
+      o.material = m;
+      screens.push({tex, col, row, m});
+    }
+  });
+}
+
+async function load(){
+  const res = await fetch('model.gltf.json');
+  const total = +res.headers.get('content-length') || 0;
+  const reader = res.body.getReader(); const parts = []; let got = 0;
+  for(;;){ const {done, value} = await reader.read(); if (done) break; parts.push(value); got += value.length;
+    $('lp').textContent = `Loading 3D model… ${(got/1048576).toFixed(1)}${total?' / '+(total/1048576).toFixed(1):''} MB`; }
+  // rebuild a binary GLB in memory so no data: URL has to be fetched
+  const json = JSON.parse(await new Blob(parts).text());
+  const b64 = json.buffers[0].uri.split(',')[1]; delete json.buffers[0].uri;
+  const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const enc = new TextEncoder().encode(JSON.stringify(json));
+  const jl = (enc.length + 3) & ~3, bl = (bin.length + 3) & ~3;
+  const glb = new Uint8Array(12 + 8 + jl + 8 + bl); const dv = new DataView(glb.buffer);
+  dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, glb.length, true);
+  dv.setUint32(12, jl, true); dv.setUint32(16, 0x4E4F534A, true); glb.fill(32, 20, 20 + jl); glb.set(enc, 20);
+  dv.setUint32(20 + jl, bl, true); dv.setUint32(24 + jl, 0x004E4942, true); glb.set(bin, 28 + jl);
+  $('lp').textContent = 'Building the 3D scene…';
+  const gltf = await new GLTFLoader().parseAsync(glb.buffer, '');
+  cab = gltf.scene; scene.add(cab);
+  cab.traverse(o => { if (/_Louvers$/.test(o.name)) o.visible = false; });   // ridges alias into moiré at web distances
+  cab.traverse(o => { if (o.isMesh && /_Face$/.test(o.name)) o.geometry.translate(0, 0, 0.004); });   // 5 mm clear of the mask: no depth fighting at wall distance
+  mixer = new THREE.AnimationMixer(cab);
+  const clip = gltf.animations.find(a => a.name === 'Assemble') || gltf.animations[0];
+  dur = clip.duration;
+  const act = mixer.clipAction(clip); act.play(); act.paused = false;
+  mixer.setTime(dur - 1e-4);                       // assembled pose for the clones
+  for (const [c, r] of grid.slice(1)) {
+    const k = lightClone(cab); k.visible = false; scene.add(k);
+    screenMats(k, c, r); clones.push({obj:k, c, r});
+  }
+  screenMats(cab, 1, 0);
+  // floating info tags: [title, detail, parent node, local position (glTF axes), show from, to]
+  const T = [
+    ['LED module', '500 × 250 mm · 128 × 64 px', 'Module_01', [0, 0.06, 0.01], 0.0, 0.30],
+    ['Driver board', 'constant-current chips', 'Module_08_PCB', [0.15, -0.08, 0], 0.13, 0.30],
+    ['Aluminium frame', '1000 × 1000 × 72 mm', 'Cabinet_Frame', [0.5, -0.32, -0.07], 0.02, 0.30],
+    ['Power box', '2 power supplies + receiving card', 'PowerBox', [-0.2, 0.1, -0.04], 0.36, 0.60],
+    ['HUB data ribbon', 'video signal, daisy-chained down each column', 'Cables', [0.22, -0.183, -0.0895], 0.42, 0.60, 'left'],   // on a ribbon's straight run (from the build)
+    ['Power lead', '4.2 V DC to each module', 'Cables', [-0.141, -0.228, -0.0905], 0.42, 0.60],
+    ['Quick lock', 'joins the next cabinet', 'Hardware', [0.515, 0.25, -0.05], 0.62, 0.74],
+    ['Locating pin', 'aligns cabinets edge to edge', 'Hardware', [0.3, 0.515, -0.05], 0.62, 0.74],
+    ['Seamless picture', '6 cabinets · 768 × 512 px', 'WPO1M_Cabinet', [0.5, 1.5, 0.02], 0.96, 1.01],
+  ];
+  tags = T.map(([t, d, node, pos, a, b, side]) => {
+    const host = cab.getObjectByName(node) || cab; const o = new THREE.Object3D(); o.position.fromArray(pos); host.add(o);
+    const el = document.createElement('div'); el.className = 'tag';
+    el.innerHTML = '<i></i><div><b></b><small></small></div>';
+    if (side === 'left') el.classList.add('left'); el.querySelector('b').textContent = t; el.querySelector('small').textContent = d;
+    $('tags').appendChild(el); return {o, el, a, b, left: side === 'left'};
+  });
+  $('load').classList.add('done');
+  frame();
+}
+
+function progress(){
+  const max = document.documentElement.scrollHeight - innerHeight;
+  return max > 0 ? clamp01(scrollY / max) : 0;
+}
+
+let lastP = -1, t0 = performance.now(), pS = -1, tPrev = performance.now(), slow = 0, fast = 0;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(){
+  const now = performance.now(), dt = Math.min(0.1, (now - tPrev)/1000); tPrev = now;
+  // smoothed scroll: the model glides to the scroll position instead of jumping with each wheel notch
+  const pRaw = progress();
+  pS = pS < 0 || still ? pRaw : pS + (pRaw - pS) * (1 - Math.exp(-dt * 6));
+  if (Math.abs(pRaw - pS) < 1e-4) pS = pRaw;
+  const p = pS;
+  // adaptive resolution: step the pixel ratio down on slow machines, back up when there is headroom
+  if (dt > 0.024) { slow++; fast = 0; } else if (dt < 0.014) { fast++; slow = 0; }
+  if (slow > 20 && dpr > 0.75) { dpr = Math.max(0.75, dpr - 0.25); renderer.setPixelRatio(dpr); slow = 0; }
+  if (fast > 120 && dpr < DPR_MAX) { dpr = Math.min(DPR_MAX, dpr + 0.25); renderer.setPixelRatio(dpr); fast = 0; }
+  const w = innerWidth, h = innerHeight;
+  if (canvas.width !== Math.round(w*renderer.getPixelRatio())) { renderer.setSize(w,h,false); camera.aspect = w/h;
+    if (w > 900) camera.setViewOffset(w, h, -w*0.14, 0, w, h); else camera.clearViewOffset();
+    camera.updateProjectionMatrix(); }
+  // assembly: scroll 0.12 -> 0.64 scrubs the Assemble clip
+  mixer.setTime(Math.min(dur - 1e-4, span(p, 0.12, 0.64) * dur));
+  // wall: clones fly in from 0.72 -> 0.93, staggered
+  const wp = span(p, 0.70, 0.93);
+  clones.forEach((k, i) => {
+    const s = ease(span(wp, i*0.1, i*0.1 + 0.55));
+    const tx = (k.c - 1), ty = k.r;
+    k.obj.visible = s > 0.001;
+    k.obj.position.set(tx + tx*2.5*(1-s), ty + (ty+0.6)*1.8*(1-s), 2.2*(1-s));
+  });
+  // picture: screens power on as the wall closes, then the logo wipes across all six cabinets
+  const on = ease(span(p, 0.86, 0.91)), reveal = span(p, 0.89, 0.985);
+  const tSec = (performance.now() - t0)/1000;
+  if (on > 0) drawWall(reveal, still ? 10 : tSec);                                  // only animate while the wall is lit
+  const flick = on > 0 && on < 1 ? (hash(Math.floor(tSec*30)) > 0.35 ? 1 : 0.15) : 1;   // power-on flicker
+  for (const {m} of screens) m.emissiveIntensity = 1.25*on*flick;
+  drive(still ? 0 : (performance.now() - t0)/1000);
+  const target = camAt(p);
+  if (!still && p < 0.12) { const a = (performance.now()-t0)/1000*0.12; camera.position.x += Math.sin(a)*0.15; }
+  camera.lookAt(target);
+  renderer.render(scene, camera);
+  const wv = new THREE.Vector3();
+  for (const t of tags) {
+    const on = p >= t.a && p < t.b;
+    t.o.getWorldPosition(wv); wv.project(camera);
+    const vis = on && wv.z < 1 && Math.abs(wv.x) < 1.05 && Math.abs(wv.y) < 1.05;
+    t.el.style.opacity = vis ? 1 : 0;
+    if (vis) t.el.style.transform = `translate(${(wv.x*0.5+0.5)*w}px, ${(-wv.y*0.5+0.5)*h}px) translate(${t.left ? '-100%' : '0'}, -100%)`;
+  }
+  const si = Math.min(secs.length-1, Math.floor(pRaw * secs.length * 0.999));
+  if (si !== lastP) { navA.forEach((a,i)=>a.classList.toggle('on', i===si)); lastP = si; }
+  requestAnimationFrame(frame);
+}
+
+const q = new URLSearchParams(location.search).get('p');
+load().then(() => { if (q) scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * +q); })
+  .catch(e => { $('lp').textContent = 'The 3D model could not load: ' + e.message; console.error(e); });
+}
+</script>
+</body>
+</html>
